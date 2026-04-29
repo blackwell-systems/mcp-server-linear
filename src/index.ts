@@ -79,7 +79,15 @@ class LinearServer {
             `Unknown tool: ${request.params.name}`
           );
         }
-        throw error;
+        // Return application-level errors as isError responses instead of
+        // throwing, which would produce protocol-level -32603 Internal Error.
+        // This lets the LLM see the error message and recover (e.g. by
+        // calling linear_auth first).
+        const message = error instanceof Error ? error.message : String(error);
+        return {
+          content: [{ type: 'text' as const, text: message }],
+          isError: true,
+        };
       }
     });
   }

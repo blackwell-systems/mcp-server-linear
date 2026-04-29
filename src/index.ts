@@ -83,7 +83,14 @@ class LinearServer {
         // throwing, which would produce protocol-level -32603 Internal Error.
         // This lets the LLM see the error message and recover (e.g. by
         // calling linear_auth first).
-        const message = error instanceof Error ? error.message : String(error);
+        let message: string;
+        if (error instanceof Error) {
+          message = error.message;
+        } else if (typeof error === 'object' && error !== null && 'message' in error) {
+          message = String((error as Record<string, unknown>).message);
+        } else {
+          message = String(error);
+        }
         return {
           content: [{ type: 'text' as const, text: message }],
           isError: true,
